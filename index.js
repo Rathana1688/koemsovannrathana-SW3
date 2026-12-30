@@ -1,27 +1,42 @@
-const { Socket } = require("engine.io");
 const express = require("express");
 const app = express();
-const PORT = 5000;
+
 const http = require("http");
-const {Server} = require("socket.io");
-const server = http.createServer(app);
-const io = new Server(server)
 const path = require("path");
-app.use(express.static("public"));
-app.get("/",(req,res) => {
-    res.sendFile(path.join(__dirname,"public","index.html"));
-})
+const { Server } = require("socket.io");
 
-io.on("connection", (socket) => {
-    console.log("A user connected: ",socket.id);
-    socket.on("chatMessage",(message) =>{
-       console.log("User message",message); 
-       io.emit("chatMessage",message);
-    });
+const server = http.createServer(app);
+const io = new Server(server);
 
-    socket.on("disconnect",() => {
-        console.log("A user Disconnect Chat",socket.id);
-    });
+// Serve static files
+app.use(express.static(path.join(__dirname, "public")));
+
+// Homepage route
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-module.exports=server;
+// Socket.IO connection
+io.on("connection", (socket) => {
+
+    console.log("A user connected:", socket.id);
+
+    socket.on("chatMessage", (message) => {
+
+        console.log("User message:", message);
+
+        // Broadcast message to all users
+        io.emit("chatMessage", message);
+
+    });
+
+    socket.on("disconnect", () => {
+
+        console.log("A user disconnected:", socket.id);
+
+    });
+
+});
+
+// Export server
+module.exports = server;
